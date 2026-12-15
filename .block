@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "type": "component",
+  "name": "chat",
+  "path": "/",
+  "hash": "95f72269712822300e0dceb67f44182c",
+  "rank": 1,
+  "image": {
+    "name": "ghcr.io/open-webui/open-webui@sha256:3b7c536d0441ffe9fe38f214f371d294e62e67d1d3dd8fe85bfda2a6379cfbe4"
+  },
+  "command": [
+    "bash"
+  ],
+  "args": [
+    "start.sh"
+  ],
+  "env": [
+    {
+      "key": "com.microstacks.block.bind",
+      "value": "true"
+    },
+    {
+      "key": "WEBUI_AUTH",
+      "value": "true"
+    },
+    {
+      "key": "WEBUI_NAME",
+      "value": "Personal AI Assistant"
+    },
+    {
+      "key": "WEBUI_SECRET_KEY",
+      "value": "secret://127.0.0.1:17373/webui-key"
+    },
+    {
+      "key": "OFFLINE_MODE",
+      "value": "true"
+    },
+    {
+      "key": "ENABLE_OLLAMA_API",
+      "value": "true"
+    },
+    {
+      "key": "OLLAMA_BASE_URL",
+      "value": "http://127.0.0.1:11434"
+    },
+    {
+      "key": "DEFAULT_MODELS",
+      "value": "qwen3.5:2b"
+    },
+    {
+      "key": "ENABLE_OPENAI_API",
+      "value": "true"
+    },
+    {
+      "key": "OPENAI_API_BASE_URLS",
+      "value": "http://127.0.0.1:18789/v1"
+    },
+    {
+      "key": "OPENAI_API_KEYS",
+      "value": "secret://127.0.0.1:17373/gateway-token"
+    },
+    {
+      "key": "ENABLE_OPENAI_API_PASSTHROUGH",
+      "value": "false"
+    },
+    {
+      "key": "ENABLE_WEB_SEARCH",
+      "value": "true"
+    },
+    {
+      "key": "WEB_SEARCH_ENGINE",
+      "value": "searxng"
+    },
+    {
+      "key": "SEARXNG_QUERY_URL",
+      "value": "http://127.0.0.1:8888/search?q=<query>"
+    },
+    {
+      "key": "BYPASS_WEB_SEARCH_EMBEDDING_AND_RETRIEVAL",
+      "value": "true"
+    },
+    {
+      "key": "BYPASS_WEB_SEARCH_WEB_LOADER",
+      "value": "true"
+    },
+    {
+      "key": "ENABLE_WEB_SEARCH_CONFIRMATION",
+      "value": "true"
+    }
+  ],
+  "endpoints": [
+    {
+      "port": 8080,
+      "virtual": 80,
+      "protocol": "tcp"
+    }
+  ],
+  "volumes": [
+    {
+      "type": "volume",
+      "source": "personal-assistant-chat",
+      "target": "/app/backend/data"
+    }
+  ],
+  "mode": "relative",
+  "health": {
+    "disabled": true
+  }
+}

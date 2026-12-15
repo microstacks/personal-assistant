@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "type": "service",
+  "name": "model",
+  "path": "/agent/model",
+  "rank": 2,
+  "image": {
+    "name": "microstacks/inbox-zero-ollama@sha256:3747cf1cfb18e7b54c6fe2cab4748c1f2d34231040138886923dc3693bca9893"
+  },
+  "link": "personal-assistant/model",
+  "endpoints": [
+    {
+      "port": 11434,
+      "protocol": "tcp"
+    }
+  ],
+  "mode": "relative",
+  "health": {
+    "disabled": true
+  }
+}

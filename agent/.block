@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "type": "service",
+  "name": "agent",
+  "path": "/agent",
+  "rank": 2,
+  "image": {
+    "name": "ghcr.io/openclaw/openclaw@sha256:1007e4f4368426a401df8d30816cb06bf64ba42e0a9963c32f6ffebbee945ea5"
+  },
+  "command": [
+    "/bin/sh"
+  ],
+  "args": [
+    "-ec",
+    "node -e '\nconst fs = require(\"node:fs\");\nconst path = \"/home/node/.openclaw/openclaw.json\";\nfs.mkdirSync(\"/home/node/.openclaw\", { recursive: true, mode: 0o700 });\ntry {\n  fs.writeFileSync(path, process.env.ASSISTANT_OPENCLAW_CONFIG + \"\\n\", { flag: \"wx\", mode: 0o600 });\n} catch (err) {\n  if (err.code !== \"EEXIST\") throw err;\n}'\nexec node /app/openclaw.mjs gateway"
+  ],
+  "env": [
+    {
+      "key": "com.microstacks.block.bind",
+      "value": "true"
+    },
+    {
+      "key": "com.microstacks.require.endpoint",
+      "value": "127.0.0.1:11434"
+    },
+    {
+      "key": "OPENCLAW_GATEWAY_TOKEN",
+      "value": "secret://127.0.0.1:17373/gateway-token"
+    },
+    {
+      "key": "ASSISTANT_OPENCLAW_CONFIG",
+      "value": "{\"gateway\":{\"mode\":\"local\",\"bind\":\"lan\",\"port\":18789,\"auth\":{\"mode\":\"token\"},\"controlUi\":{\"enabled\":false},\"http\":{\"endpoints\":{\"chatCompletions\":{\"enabled\":true}}}},\"agents\":{\"defaults\":{\"model\":{\"primary\":\"ollama/qwen3.5:2b\"},\"thinkingDefault\":\"off\",\"heartbeat\":{\"every\":\"0m\"},\"maxConcurrent\":1}},\"models\":{\"providers\":{\"ollama\":{\"baseUrl\":\"http://127.0.0.1:11434\",\"apiKey\":\"ollama-local\",\"api\":\"ollama\",\"timeoutSeconds\":600,\"models\":[{\"id\":\"qwen3.5:2b\",\"name\":\"Qwen 3.5 2B\",\"contextWindow\":16384,\"maxTokens\":1024,\"params\":{\"num_ctx\":16384}}]}}},\"tools\":{\"deny\":[\"*\"],\"elevated\":{\"enabled\":false}}}"
+    }
+  ],
+  "endpoints": [
+    {
+      "port": 18789,
+      "protocol": "tcp"
+    }
+  ],
+  "volumes": [
+    {
+      "type": "volume",
+      "source": "personal-assistant-agent",
+      "target": "/home/node"
+    }
+  ],
+  "mode": "relative",
+  "health": {
+    "disabled": true
+  }
+}

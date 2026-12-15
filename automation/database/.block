@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "type": "service",
+  "name": "database",
+  "path": "/automation/database",
+  "rank": 2,
+  "image": {
+    "name": "postgres@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67"
+  },
+  "command": [
+    "docker-entrypoint.sh"
+  ],
+  "args": [
+    "postgres"
+  ],
+  "env": [
+    {
+      "key": "com.microstacks.block.bind",
+      "value": "true"
+    },
+    {
+      "key": "POSTGRES_DB",
+      "value": "assistant"
+    },
+    {
+      "key": "POSTGRES_USER",
+      "value": "assistant"
+    },
+    {
+      "key": "POSTGRES_PASSWORD",
+      "value": "secret://127.0.0.1:17373/postgres-password"
+    }
+  ],
+  "endpoints": [
+    {
+      "port": 5432,
+      "protocol": "tcp"
+    }
+  ],
+  "volumes": [
+    {
+      "type": "volume",
+      "source": "personal-assistant-postgres",
+      "target": "/var/lib/postgresql/data"
+    }
+  ],
+  "mode": "relative",
+  "health": {
+    "disabled": true
+  }
+}

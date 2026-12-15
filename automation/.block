@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "type": "component",
+  "name": "automation",
+  "path": "/automation",
+  "rank": 2,
+  "image": {
+    "name": "docker.n8n.io/n8nio/n8n@sha256:ff6579e7045a8916ea101cc11081ed7a3593d5cab61ad31d07fa48d2e1155f9b"
+  },
+  "command": [
+    "n8n"
+  ],
+  "args": [
+    "start"
+  ],
+  "env": [
+    {
+      "key": "com.microstacks.block.bind",
+      "value": "true"
+    },
+    {
+      "key": "com.microstacks.require.endpoint",
+      "value": "127.0.0.1:5432"
+    },
+    {
+      "key": "DB_TYPE",
+      "value": "postgresdb"
+    },
+    {
+      "key": "DB_POSTGRESDB_HOST",
+      "value": "127.0.0.1"
+    },
+    {
+      "key": "DB_POSTGRESDB_PORT",
+      "value": "5432"
+    },
+    {
+      "key": "DB_POSTGRESDB_DATABASE",
+      "value": "assistant"
+    },
+    {
+      "key": "DB_POSTGRESDB_USER",
+      "value": "assistant"
+    },
+    {
+      "key": "DB_POSTGRESDB_PASSWORD",
+      "value": "secret://127.0.0.1:17373/postgres-password"
+    },
+    {
+      "key": "N8N_ENCRYPTION_KEY",
+      "value": "secret://127.0.0.1:17373/n8n-key"
+    },
+    {
+      "key": "N8N_PATH",
+      "value": "/automation/"
+    },
+    {
+      "key": "N8N_PROTOCOL",
+      "value": "http"
+    },
+    {
+      "key": "N8N_SECURE_COOKIE",
+      "value": "false"
+    },
+    {
+      "key": "N8N_LISTEN_ADDRESS",
+      "value": "0.0.0.0"
+    },
+    {
+      "key": "N8N_PROXY_HOPS",
+      "value": "1"
+    },
+    {
+      "key": "N8N_EDITOR_BASE_URL",
+      "value": "http://127.0.0.1:8080/automation/"
+    },
+    {
+      "key": "WEBHOOK_URL",
+      "value": "http://127.0.0.1:8080/automation/"
+    },
+    {
+      "key": "N8N_DIAGNOSTICS_ENABLED",
+      "value": "false"
+    },
+    {
+      "key": "N8N_COMMUNITY_PACKAGES_ENABLED",
+      "value": "false"
+    },
+    {
+      "key": "N8N_BLOCK_ENV_ACCESS_IN_NODE",
+      "value": "true"
+    },
+    {
+      "key": "N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS",
+      "value": "true"
+    },
+    {
+      "key": "NODES_EXCLUDE",
+      "value": "[\"n8n-nodes-base.executeCommand\",\"n8n-nodes-base.localFileTrigger\",\"n8n-nodes-base.readWriteFile\",\"n8n-nodes-base.code\"]"
+    }
+  ],
+  "endpoints": [
+    {
+      "port": 5678,
+      "virtual": 80,
+      "protocol": "tcp"
+    }
+  ],
+  "volumes": [
+    {
+      "type": "volume",
+      "source": "personal-assistant-n8n",
+      "target": "/home/node/.n8n"
+    }
+  ],
+  "mode": "absolute",
+  "health": {
+    "disabled": true
+  }
+}

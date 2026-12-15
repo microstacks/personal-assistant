@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "type": "service",
+  "name": "vector",
+  "path": "/automation/vector",
+  "rank": 2,
+  "image": {
+    "name": "qdrant/qdrant@sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649"
+  },
+  "command": [
+    "/qdrant/entrypoint.sh"
+  ],
+  "args": [],
+  "env": [
+    {
+      "key": "com.microstacks.block.bind",
+      "value": "true"
+    }
+  ],
+  "endpoints": [
+    {
+      "port": 6333,
+      "protocol": "tcp"
+    }
+  ],
+  "volumes": [
+    {
+      "type": "volume",
+      "source": "personal-assistant-qdrant",
+      "target": "/qdrant/storage"
+    }
+  ],
+  "mode": "relative",
+  "health": {
+    "disabled": true
+  }
+}

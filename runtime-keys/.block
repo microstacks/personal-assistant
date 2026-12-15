@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "type": "service",
+  "name": "runtime-keys",
+  "path": "/runtime-keys",
+  "rank": 2,
+  "image": {
+    "name": "python",
+    "version": "3.12-alpine"
+  },
+  "command": [
+    "python3"
+  ],
+  "args": [
+    "-c",
+    "import json, os, secrets, tempfile\n\npath = os.environ[\"MICROSTACKS_SECRET_FILE\"]\nkeys = (\"gateway-token\", \"webui-key\", \"postgres-password\", \"n8n-key\")\nwith tempfile.NamedTemporaryFile(mode=\"w\", dir=os.path.dirname(path), delete=False) as output:\n    json.dump({key: secrets.token_hex(32) for key in keys}, output)\n    output.flush()\n    os.fsync(output.fileno())\nos.replace(output.name, path)"
+  ],
+  "env": [
+    {
+      "key": "MICROSTACKS_SECRET_PORT",
+      "value": "17373"
+    },
+    {
+      "key": "MICROSTACKS_SECRET_FILE",
+      "value": "/data/secrets.json"
+    }
+  ],
+  "endpoints": [
+    {
+      "port": 17373,
+      "protocol": "tcp"
+    }
+  ],
+  "volumes": [
+    {
+      "type": "volume",
+      "source": "personal-assistant-credentials",
+      "target": "/data"
+    }
+  ],
+  "mode": "relative",
+  "health": {
+    "disabled": true
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "type": "service",
+  "name": "model",
+  "path": "/model",
+  "rank": 2,
+  "image": {
+    "name": "microstacks/inbox-zero-ollama@sha256:3747cf1cfb18e7b54c6fe2cab4748c1f2d34231040138886923dc3693bca9893"
+  },
+  "command": [
+    "/bin/ollama"
+  ],
+  "args": [
+    "serve"
+  ],
+  "env": [
+    {
+      "key": "com.microstacks.block.bind",
+      "value": "true"
+    },
+    {
+      "key": "OLLAMA_HOST",
+      "value": "0.0.0.0:11434"
+    },
+    {
+      "key": "OLLAMA_NO_CLOUD",
+      "value": "1"
+    },
+    {
+      "key": "OLLAMA_NUM_PARALLEL",
+      "value": "1"
+    },
+    {
+      "key": "OLLAMA_MAX_LOADED_MODELS",
+      "value": "1"
+    },
+    {
+      "key": "OLLAMA_CONTEXT_LENGTH",
+      "value": "16384"
+    }
+  ],
+  "endpoints": [
+    {
+      "port": 11434,
+      "protocol": "tcp"
+    }
+  ],
+  "mode": "relative",
+  "health": {
+    "disabled": true
+  }
+}
