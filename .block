@@ -6,7 +6,7 @@
   "hash": "95f72269712822300e0dceb67f44182c",
   "rank": 1,
   "image": {
-    "name": "ghcr.io/open-webui/open-webui@sha256:3b7c536d0441ffe9fe38f214f371d294e62e67d1d3dd8fe85bfda2a6379cfbe4"
+    "name": "microstacks/personal-assistant-webui:providers-v1"
   },
   "command": [
     "bash"
@@ -36,27 +36,23 @@
       "value": "true"
     },
     {
+      "key": "ENABLE_PERSISTENT_CONFIG",
+      "value": "false"
+    },
+    {
       "key": "ENABLE_OLLAMA_API",
+      "value": "false"
+    },
+    {
+      "key": "ASSISTANT_PROVIDER_BRIDGE",
       "value": "true"
-    },
-    {
-      "key": "OLLAMA_BASE_URL",
-      "value": "http://127.0.0.1:11434"
-    },
-    {
-      "key": "DEFAULT_MODELS",
-      "value": "qwen3.5:2b"
     },
     {
       "key": "ENABLE_OPENAI_API",
-      "value": "true"
+      "value": "false"
     },
     {
-      "key": "OPENAI_API_BASE_URLS",
-      "value": "http://127.0.0.1:18789/v1"
-    },
-    {
-      "key": "OPENAI_API_KEYS",
+      "key": "ASSISTANT_GATEWAY_TOKEN",
       "value": "secret://127.0.0.1:17373/gateway-token"
     },
     {

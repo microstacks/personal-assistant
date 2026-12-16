@@ -1,0 +1,22 @@
+# Copyright 2026 Infranet Technologies, PBC
+FROM --platform=$BUILDPLATFORM node:22-alpine3.20 AS frontend
+ARG WEBUI_REV=f8e9e6cef585b4bb83029d717ac4bef47ddb2a28
+ARG NODE_OPTIONS=--max-old-space-size=6144
+WORKDIR /src
+RUN apk add --no-cache git && git init -q && \
+    git fetch --no-tags --depth=1 https://github.com/open-webui/open-webui.git "$WEBUI_REV" && \
+    git checkout --quiet --detach FETCH_HEAD && test "$(git rev-parse HEAD)" = "$WEBUI_REV"
+RUN ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci --force
+COPY open-webui.patch /tmp/open-webui.patch
+COPY Connections.svelte src/lib/components/admin/Settings/Connections.svelte
+RUN git apply --check /tmp/open-webui.patch && git apply /tmp/open-webui.patch && \
+    npm run crypto:verify && npm run pyodide:fetch && \
+    APP_BUILD_HASH="$WEBUI_REV-assistant-v1" NODE_OPTIONS="$NODE_OPTIONS" \
+    npm exec -- vite build --sourcemap false
+
+FROM ghcr.io/open-webui/open-webui@sha256:3b7c536d0441ffe9fe38f214f371d294e62e67d1d3dd8fe85bfda2a6379cfbe4
+ENV WEBUI_BUILD_HASH=f8e9e6cef585b4bb83029d717ac4bef47ddb2a28-assistant-v1
+COPY --from=frontend /src/build /app/build
+COPY --from=frontend /src/backend/open_webui/main.py /app/backend/open_webui/main.py
+COPY --from=frontend /src/backend/open_webui/utils/chat.py /src/backend/open_webui/utils/models.py /app/backend/open_webui/utils/
+COPY webui.py /app/backend/open_webui/routers/assistant_providers.py

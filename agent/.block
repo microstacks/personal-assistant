@@ -5,14 +5,14 @@
   "path": "/agent",
   "rank": 2,
   "image": {
-    "name": "ghcr.io/openclaw/openclaw@sha256:1007e4f4368426a401df8d30816cb06bf64ba42e0a9963c32f6ffebbee945ea5"
+    "name": "microstacks/personal-assistant-agent@sha256:d8804826b7fb120f240141551e465c1bddd5d45505ea5361f83b045936892771"
   },
   "command": [
     "/bin/sh"
   ],
   "args": [
     "-ec",
-    "node -e '\nconst fs = require(\"node:fs\");\nconst path = \"/home/node/.openclaw/openclaw.json\";\nfs.mkdirSync(\"/home/node/.openclaw\", { recursive: true, mode: 0o700 });\ntry {\n  fs.writeFileSync(path, process.env.ASSISTANT_OPENCLAW_CONFIG + \"\\n\", { flag: \"wx\", mode: 0o600 });\n} catch (err) {\n  if (err.code !== \"EEXIST\") throw err;\n}'\nexec node /app/openclaw.mjs gateway"
+    "node -e '\nconst fs = require(\"node:fs\");\nconst path = require(\"node:path\");\nconst file = process.argv[1];\nconst seed = JSON.parse(process.env.ASSISTANT_OPENCLAW_CONFIG);\nconst defaults = seed.agents.defaults;\nconst allowed = defaults.modelPolicy.allow;\nconst hosted = (ref) => typeof ref === \"string\" && allowed.some((rule) => ref.startsWith(rule.slice(0, -1)));\n\nlet config;\ntry {\n  config = JSON.parse(fs.readFileSync(file, \"utf8\"));\n} catch (err) {\n  if (err.code !== \"ENOENT\") throw err;\n}\nconst before = JSON.stringify(config);\nconfig ??= seed;\nconfig.gateway = { ...config.gateway, bind: \"loopback\", port: 18790 };\nconfig.agents ??= {};\nconst agents = config.agents;\nconst settings = agents.defaults ??= {};\n\nfunction restrictModel(agent, fallback) {\n  const model = typeof agent.model === \"string\" ? { primary: agent.model } : (agent.model ?? {});\n  const primary = hosted(model.primary) ? model.primary : fallback;\n  if (primary) {\n    agent.model = { ...model, primary, fallbacks: [] };\n  } else {\n    delete agent.model;\n  }\n  if (agent.subagents) restrictModel(agent.subagents);\n}\n\nrestrictModel(settings, defaults.model.primary);\nsettings.modelPolicy = { ...settings.modelPolicy, allow: allowed };\nsettings.models = {\n  ...defaults.models,\n  ...Object.fromEntries(Object.entries(settings.models ?? {}).filter(([ref]) => hosted(ref))),\n};\nfor (const agent of [...Object.values(agents.entries ?? {}), ...(agents.list ?? [])]) {\n  restrictModel(agent);\n  if (agent.modelPolicy) agent.modelPolicy.allow = allowed;\n}\nif (config.models?.providers) {\n  for (const provider of Object.keys(config.models.providers)) {\n    if (!allowed.includes(provider + \"/*\")) delete config.models.providers[provider];\n  }\n}\n\nif (JSON.stringify(config) !== before) {\n  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });\n  const temp = fs.mkdtempSync(file + \".\");\n  try {\n    const next = path.join(temp, \"config\");\n    fs.writeFileSync(next, JSON.stringify(config, null, 2) + \"\\n\", { mode: 0o600 });\n    fs.renameSync(next, file);\n  } finally {\n    fs.rmSync(temp, { recursive: true, force: true });\n  }\n}\n' /home/node/.openclaw/openclaw.json\nexec node /opt/microstacks/providers/bridge.mjs"
   ],
   "env": [
     {
@@ -20,16 +20,12 @@
       "value": "true"
     },
     {
-      "key": "com.microstacks.require.endpoint",
-      "value": "127.0.0.1:11434"
-    },
-    {
       "key": "OPENCLAW_GATEWAY_TOKEN",
       "value": "secret://127.0.0.1:17373/gateway-token"
     },
     {
       "key": "ASSISTANT_OPENCLAW_CONFIG",
-      "value": "{\"gateway\":{\"mode\":\"local\",\"bind\":\"lan\",\"port\":18789,\"auth\":{\"mode\":\"token\"},\"controlUi\":{\"enabled\":false},\"http\":{\"endpoints\":{\"chatCompletions\":{\"enabled\":true}}}},\"agents\":{\"defaults\":{\"model\":{\"primary\":\"ollama/qwen3.5:2b\"},\"thinkingDefault\":\"off\",\"heartbeat\":{\"every\":\"0m\"},\"maxConcurrent\":1}},\"models\":{\"providers\":{\"ollama\":{\"baseUrl\":\"http://127.0.0.1:11434\",\"apiKey\":\"ollama-local\",\"api\":\"ollama\",\"timeoutSeconds\":600,\"models\":[{\"id\":\"qwen3.5:2b\",\"name\":\"Qwen 3.5 2B\",\"contextWindow\":16384,\"maxTokens\":1024,\"params\":{\"num_ctx\":16384}}]}}},\"tools\":{\"deny\":[\"*\"],\"elevated\":{\"enabled\":false}}}"
+      "value": "{\"gateway\":{\"mode\":\"local\",\"bind\":\"loopback\",\"port\":18790,\"auth\":{\"mode\":\"token\"},\"controlUi\":{\"enabled\":false},\"http\":{\"endpoints\":{\"chatCompletions\":{\"enabled\":true}}}},\"agents\":{\"defaults\":{\"model\":{\"primary\":\"openai/gpt-6-astra\",\"fallbacks\":[]},\"thinkingDefault\":\"off\",\"heartbeat\":{\"every\":\"0m\"},\"maxConcurrent\":1,\"models\":{\"openai/*\":{\"agentRuntime\":{\"id\":\"openclaw\"}},\"anthropic/*\":{},\"google/*\":{},\"xai/*\":{}},\"modelPolicy\":{\"allow\":[\"openai/*\",\"anthropic/*\",\"google/*\",\"xai/*\"]}}},\"tools\":{\"allow\":[\"ls\",\"read\",\"write\",\"edit\",\"web_fetch\"],\"fs\":{\"workspaceOnly\":true},\"exec\":{\"mode\":\"deny\"},\"elevated\":{\"enabled\":false},\"deny\":[\"apply_patch\"]}}"
     }
   ],
   "endpoints": [

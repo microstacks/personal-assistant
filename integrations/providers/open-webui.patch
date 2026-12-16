@@ -1,0 +1,123 @@
+diff --git a/backend/open_webui/main.py b/backend/open_webui/main.py
+index 6fd8bd9..9141ad3 100644
+--- a/backend/open_webui/main.py
++++ b/backend/open_webui/main.py
+@@ -796,7 +796,7 @@ app.include_router(retrieval.router, prefix='/api/v1/retrieval', tags=['retrieva
+ app.include_router(configs.router, prefix='/api/v1/configs', tags=['configs'])
+ 
+ from open_webui.env import UVICORN_WORKERS, REDIS_URL
+-from open_webui.routers import tether
++from open_webui.routers import assistant_providers, tether
+ 
+ app.include_router(tether.router, prefix='/api/v1/tether', tags=['tether'])
+ app.include_router(auths.router, prefix='/api/v1/auths', tags=['auths'])
+@@ -832,6 +832,7 @@ app.include_router(evaluations.router, prefix='/api/v1/evaluations', tags=['eval
+ if ENABLE_ADMIN_ANALYTICS:
+     app.include_router(analytics.router, prefix='/api/v1/analytics', tags=['analytics'])
+ app.include_router(utils.router, prefix='/api/v1/utils', tags=['utils'])
++app.include_router(assistant_providers.router, prefix='/api/v1/assistant', tags=['assistant'])
+ app.include_router(machines.router, prefix='/api/v1/machines', tags=['machines'])
+ app.include_router(automations.router, prefix='/api/v1/automations', tags=['automations'])
+ app.include_router(calendar.router, prefix='/api/v1/calendars', tags=['calendars'])
+@@ -855,6 +856,9 @@ async def get_models(
+     cwd: str | None = None,
+     user=Depends(get_verified_user),
+ ):
++    assistant = assistant_providers.enabled()
++    if assistant and not await assistant_providers.is_owner(user):
++        return {'data': []}
+     all_models = await get_all_models(request, refresh=refresh, user=user)
+ 
+     # Keep filter pipelines off the model menu; they work backstage.
+@@ -871,10 +875,13 @@ async def get_models(
+     models = await get_filtered_models(models, user)
+ 
+     # The user's own connections, reached through their Tether. Shared models win on id clashes.
+-    if refresh:
+-        await get_tether_models.cache.clear()
+-    known = {model['id'] for model in models}
+-    models.extend(model for model in (await get_tether_models(user)).values() if model['id'] not in known)
++    if not assistant:
++        if refresh:
++            await get_tether_models.cache.clear()
++        known = {model['id'] for model in models}
++        models.extend(model for model in (await get_tether_models(user)).values() if model['id'] not in known)
++    else:
++        models = [model for model in models if model['id'].startswith(assistant_providers.MODEL_PREFIX)]
+ 
+     for model in models:
+         info = model.get('info') if isinstance(model.get('info'), dict) else {}
+@@ -905,7 +912,7 @@ async def get_models(
+             f'/api/models returned filtered models accessible to the user: {JSONCodec.dumps([model.get("id") for model in models])}'
+         )
+     machine_id = machine_id or terminal_id
+-    if machine_id:
++    if machine_id and not assistant:
+         from open_webui.utils.agents.discovery import get_models as get_agent_models
+ 
+         try:
+@@ -922,6 +929,8 @@ async def get_models(
+ 
+ @app.get('/api/models/base')
+ async def get_base_models(request: Request, user=Depends(get_admin_user)):
++    if assistant_providers.enabled():
++        await assistant_providers.require_owner(user)
+     models = await get_all_base_models(request, user=user)
+     return {'data': models}
+ 
+@@ -1079,6 +1088,11 @@ async def chat_completion(
+     form_data: dict,
+     user=Depends(get_verified_user),
+ ):
++    if assistant_providers.enabled():
++        await assistant_providers.require_owner(user)
++        model_id = form_data.get('model')
++        if not isinstance(model_id, str) or not model_id.startswith(assistant_providers.MODEL_PREFIX):
++            raise HTTPException(400, 'Choose a connected provider model')
+     if not request.app.state.MODELS:
+         await get_all_models(request, user=user)
+ 
+diff --git a/backend/open_webui/utils/chat.py b/backend/open_webui/utils/chat.py
+index e05c7ee..1775343 100644
+--- a/backend/open_webui/utils/chat.py
++++ b/backend/open_webui/utils/chat.py
+@@ -24,6 +24,7 @@ from open_webui.socket.main import (
+     get_event_call,
+     get_event_emitter,
+ )
++from open_webui.routers import assistant_providers
+ from open_webui.utils.audit import log_model_usage
+ from open_webui.utils.chat_id import get_temporary_chat_session_id
+ from open_webui.utils.filter import (
+@@ -131,6 +132,9 @@ async def dispatch_chat_completion(
+                 **request.state.metadata,
+             }
+ 
++    if assistant_providers.enabled():
++        return await assistant_providers.complete(form_data, user)
++
+     model_id = form_data['model']
+     models = await add_tether_model(request, user, model_id)
+     # Single lookup — membership check plus getitem would be two Redis
+diff --git a/backend/open_webui/utils/models.py b/backend/open_webui/utils/models.py
+index cb9a149..98e0090 100644
+--- a/backend/open_webui/utils/models.py
++++ b/backend/open_webui/utils/models.py
+@@ -14,7 +14,7 @@ from open_webui.models.functions import Functions
+ from open_webui.models.groups import Groups
+ from open_webui.models.models import Models
+ from open_webui.models.users import UserModel
+-from open_webui.routers import ollama, openai
++from open_webui.routers import assistant_providers, ollama, openai
+ from open_webui.socket.utils import RedisDict
+ from open_webui.utils.access_control import has_base_model_access
+ from open_webui.utils.chat_variables import get_chat_variables_schema
+@@ -80,6 +80,8 @@ async def fetch_openai_models(request: Request, user: UserModel = None):
+ 
+ 
+ async def get_all_base_models(request: Request, user: UserModel = None):
++    if assistant_providers.enabled():
++        return await assistant_providers.base_models()
+     config = await Config.get_many('openai.enable', 'ollama.enable')
+     openai_task = fetch_openai_models(request, user) if config.get('openai.enable') else asyncio.sleep(0, result=[])
+     ollama_task = fetch_ollama_models(request, user) if config.get('ollama.enable') else asyncio.sleep(0, result=[])
