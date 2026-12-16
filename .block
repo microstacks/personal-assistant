@@ -6,7 +6,7 @@
   "hash": "95f72269712822300e0dceb67f44182c",
   "rank": 1,
   "image": {
-    "name": "microstacks/personal-assistant-webui:providers-v1"
+    "name": "microstacks/personal-assistant-webui@sha256:9a84d624a1096515210c85c4dfb619f1134086bad5b543bb4303d0a43516b943"
   },
   "command": [
     "bash"
