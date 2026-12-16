@@ -1,3 +1,0 @@
-# Copyright 2026 Infranet Technologies, PBC
-FROM ghcr.io/openclaw/openclaw@sha256:1007e4f4368426a401df8d30816cb06bf64ba42e0a9963c32f6ffebbee945ea5
-COPY gateway.mjs bridge.mjs /opt/microstacks/providers/
